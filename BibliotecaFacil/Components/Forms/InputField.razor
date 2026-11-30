@@ -1,0 +1,39 @@
+@using System.Linq.Expressions
+
+<div class="mb-3 @CssClass">
+    <label class="form-label" for="@Id">@Label</label>
+    <InputText id="@Id"
+               class="form-control"
+               placeholder="@Placeholder"
+               Value="@Value"
+               ValueChanged="@ValueChanged"
+               ValueExpression="@ValueExpression"
+               @attributes="AdditionalAttributes" />
+    <ValidationMessage For="@ValueExpression" class="text-danger small" />
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Label { get; set; } = string.Empty;
+
+    [Parameter]
+    public string? Id { get; set; }
+
+    [Parameter]
+    public string? Placeholder { get; set; }
+
+    [Parameter]
+    public string? CssClass { get; set; }
+
+    [Parameter]
+    public string? Value { get; set; }
+
+    [Parameter]
+    public EventCallback<string?> ValueChanged { get; set; }
+
+    [Parameter]
+    public Expression<Func<string?>>? ValueExpression { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+}

@@ -1,0 +1,59 @@
+@page "/livros"
+@inject IDbContextFactory<BibliotecaContext> DbFactory
+
+<PageTitle>Livros</PageTitle>
+
+<PageContainer>
+    <PageHeader Titulo="Livros" Descricao="Acervo cadastrado na biblioteca.">
+        <a class="btn btn-primary" href="livros/cadastrar">Cadastrar livro</a>
+    </PageHeader>
+
+    @if (livros is null)
+    {
+        <p class="text-muted">Carregando...</p>
+    }
+    else if (livros.Count == 0)
+    {
+        <div class="alert alert-info">Nenhum livro cadastrado.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-striped table-hover align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>Título</th>
+                        <th>Autor</th>
+                        <th>ISBN</th>
+                        <th>Editora</th>
+                        <th class="text-center">Ano</th>
+                        <th class="text-center">Disponíveis</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var livro in livros)
+                    {
+                        <tr>
+                            <td>@livro.Titulo</td>
+                            <td>@livro.Autor</td>
+                            <td>@livro.ISBN</td>
+                            <td>@livro.Editora</td>
+                            <td class="text-center">@livro.AnoPublicacao</td>
+                            <td class="text-center">@livro.QuantidadeDisponivel / @livro.QuantidadeTotal</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</PageContainer>
+
+@code {
+    private List<Livro>? livros;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await using var db = await DbFactory.CreateDbContextAsync();
+        livros = await db.Livros.AsNoTracking().OrderBy(l => l.Titulo).ToListAsync();
+    }
+}

@@ -1,0 +1,24 @@
+<div class="card h-100 shadow-sm border-0 border-start border-4 border-@Cor">
+    <div class="card-body">
+        <h2 class="h6 text-uppercase text-muted mb-2">@Titulo</h2>
+        <p class="display-6 fw-semibold text-@Cor mb-0">@Valor</p>
+        @if (!string.IsNullOrWhiteSpace(Descricao))
+        {
+            <small class="text-muted">@Descricao</small>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Titulo { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public int Valor { get; set; }
+
+    [Parameter]
+    public string? Descricao { get; set; }
+
+    [Parameter]
+    public string Cor { get; set; } = "primary";
+}

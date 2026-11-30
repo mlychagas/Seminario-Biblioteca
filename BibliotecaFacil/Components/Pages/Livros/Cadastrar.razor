@@ -1,0 +1,79 @@
+@page "/livros/cadastrar"
+@inject IDbContextFactory<BibliotecaContext> DbFactory
+@inject NavigationManager Navigation
+
+<PageTitle>Cadastrar livro</PageTitle>
+
+<PageContainer>
+    <PageHeader Titulo="Cadastrar livro" Descricao="Informe os dados do livro que fará parte do acervo." />
+
+    @if (!string.IsNullOrEmpty(mensagemErro))
+    {
+        <div class="alert alert-danger" role="alert">@mensagemErro</div>
+    }
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <EditForm Model="Livro" OnValidSubmit="SalvarAsync">
+                <DataAnnotationsValidator />
+                <ValidationSummary class="text-danger" />
+
+                <div class="row">
+                    <InputField CssClass="col-md-8" Id="titulo" Label="Título" @bind-Value="Livro.Titulo" />
+                    <InputField CssClass="col-md-4" Id="isbn" Label="ISBN" Placeholder="Somente números" maxlength="13" @bind-Value="Livro.ISBN" />
+                </div>
+
+                <div class="row">
+                    <InputField CssClass="col-md-6" Id="autor" Label="Autor" @bind-Value="Livro.Autor" />
+                    <InputField CssClass="col-md-6" Id="editora" Label="Editora" @bind-Value="Livro.Editora" />
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label" for="ano">Ano de publicação</label>
+                        <InputNumber id="ano" class="form-control" @bind-Value="Livro.AnoPublicacao" />
+                        <ValidationMessage For="() => Livro.AnoPublicacao" class="text-danger small" />
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label" for="quantidade">Quantidade de exemplares</label>
+                        <InputNumber id="quantidade" class="form-control" @bind-Value="Livro.QuantidadeTotal" />
+                        <ValidationMessage For="() => Livro.QuantidadeTotal" class="text-danger small" />
+                    </div>
+                </div>
+
+                <FormButtons Salvando="salvando" OnCancelar="Cancelar" />
+            </EditForm>
+        </div>
+    </div>
+</PageContainer>
+
+@code {
+    private Livro Livro { get; set; } = new();
+
+    private bool salvando;
+    private string? mensagemErro;
+
+    private async Task SalvarAsync()
+    {
+        salvando = true;
+        mensagemErro = null;
+
+        await using var db = await DbFactory.CreateDbContextAsync();
+
+        if (await db.Livros.AnyAsync(l => l.ISBN == Livro.ISBN))
+        {
+            mensagemErro = "Já existe um livro cadastrado com este ISBN.";
+            salvando = false;
+            return;
+        }
+
+        Livro.QuantidadeDisponivel = Livro.QuantidadeTotal;
+
+        db.Livros.Add(Livro);
+        await db.SaveChangesAsync();
+
+        Navigation.NavigateTo("/livros");
+    }
+
+    private void Cancelar() => Navigation.NavigateTo("/livros");
+}

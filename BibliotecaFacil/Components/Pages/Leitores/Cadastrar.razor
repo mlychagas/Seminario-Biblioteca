@@ -1,0 +1,66 @@
+@page "/leitores/cadastrar"
+@inject IDbContextFactory<BibliotecaContext> DbFactory
+@inject NavigationManager Navigation
+
+<PageTitle>Cadastrar leitor</PageTitle>
+
+<PageContainer>
+    <PageHeader Titulo="Cadastrar leitor" Descricao="Informe os dados da pessoa que utilizará a biblioteca." />
+
+    @if (!string.IsNullOrEmpty(mensagemErro))
+    {
+        <div class="alert alert-danger" role="alert">@mensagemErro</div>
+    }
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <EditForm Model="Leitor" OnValidSubmit="SalvarAsync">
+                <DataAnnotationsValidator />
+                <ValidationSummary class="text-danger" />
+
+                <div class="row">
+                    <InputField CssClass="col-md-8" Id="nome" Label="Nome completo" @bind-Value="Leitor.Nome" />
+                    <InputField CssClass="col-md-4" Id="cpf" Label="CPF" Placeholder="000.000.000-00" maxlength="14" @bind-Value="Leitor.CPF" />
+                </div>
+
+                <div class="row">
+                    <InputField CssClass="col-md-8" Id="email" Label="E-mail" type="email" Placeholder="nome@exemplo.com" @bind-Value="Leitor.Email" />
+                    <InputField CssClass="col-md-4" Id="telefone" Label="Telefone" type="tel" Placeholder="(00) 00000-0000" maxlength="15" @bind-Value="Leitor.Telefone" />
+                </div>
+
+                <FormButtons Salvando="salvando" OnCancelar="Cancelar" />
+            </EditForm>
+        </div>
+    </div>
+</PageContainer>
+
+@code {
+    private Leitor Leitor { get; set; } = new();
+
+    private bool salvando;
+    private string? mensagemErro;
+
+    private async Task SalvarAsync()
+    {
+        salvando = true;
+        mensagemErro = null;
+
+        await using var db = await DbFactory.CreateDbContextAsync();
+
+        if (await db.Leitores.AnyAsync(l => l.CPF == Leitor.CPF))
+        {
+            mensagemErro = "Já existe um leitor cadastrado com este CPF.";
+            salvando = false;
+            return;
+        }
+
+        Leitor.DataCadastro = DateTime.Now;
+
+        db.Leitores.Add(Leitor);
+        await db.SaveChangesAsync();
+
+        Navigation.NavigateTo("/leitores");
+    }
+
+    private void Cancelar() => Navigation.NavigateTo("/leitores");
+}

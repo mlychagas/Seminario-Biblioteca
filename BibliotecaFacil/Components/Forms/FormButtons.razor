@@ -1,0 +1,26 @@
+<div class="d-flex gap-2 mt-3">
+    <button type="submit" class="btn btn-primary" disabled="@Salvando">
+        @if (Salvando)
+        {
+            <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+        }
+        @TextoSalvar
+    </button>
+    <button type="button" class="btn btn-outline-secondary" disabled="@Salvando" @onclick="OnCancelar">
+        @TextoCancelar
+    </button>
+</div>
+
+@code {
+    [Parameter]
+    public string TextoSalvar { get; set; } = "Salvar";
+
+    [Parameter]
+    public string TextoCancelar { get; set; } = "Cancelar";
+
+    [Parameter]
+    public bool Salvando { get; set; }
+
+    [Parameter]
+    public EventCallback OnCancelar { get; set; }
+}

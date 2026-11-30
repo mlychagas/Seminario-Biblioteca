@@ -1,0 +1,43 @@
+﻿@page "/"
+@inject IDbContextFactory<BibliotecaContext> DbFactory
+
+<PageTitle>Biblioteca Fácil</PageTitle>
+
+<PageContainer>
+    <PageHeader Titulo="Biblioteca Fácil"
+                Descricao="Sistema de gerenciamento de biblioteca para controle do acervo, dos leitores e da circulação dos livros." />
+
+    <div class="row g-3">
+        <div class="col-sm-6 col-xl-3">
+            <InfoCard Titulo="Livros" Valor="totalLivros" Descricao="Títulos no acervo" Cor="primary" />
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <InfoCard Titulo="Leitores" Valor="totalLeitores" Descricao="Pessoas cadastradas" Cor="success" />
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <InfoCard Titulo="Em andamento" Valor="emprestimosEmAndamento" Descricao="Empréstimos ativos" Cor="warning" />
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <InfoCard Titulo="Atrasados" Valor="emprestimosAtrasados" Descricao="Devolução vencida" Cor="danger" />
+        </div>
+    </div>
+</PageContainer>
+
+@code {
+    private int totalLivros;
+    private int totalLeitores;
+    private int emprestimosEmAndamento;
+    private int emprestimosAtrasados;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await using var db = await DbFactory.CreateDbContextAsync();
+
+        var hoje = DateTime.Today;
+
+        totalLivros = await db.Livros.CountAsync();
+        totalLeitores = await db.Leitores.CountAsync();
+        emprestimosEmAndamento = await db.Emprestimos.CountAsync(e => e.Status == StatusEmprestimo.EmAndamento);
+        emprestimosAtrasados = await db.Emprestimos.CountAsync(e => e.Status == StatusEmprestimo.EmAndamento && e.DataPrevistaDevolucao < hoje);
+    }
+}
