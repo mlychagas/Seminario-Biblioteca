@@ -1,0 +1,100 @@
+@page "/leitores/detalhes/{Id:int}"
+@inject IDbContextFactory<BibliotecaContext> DbFactory
+
+<PageTitle>Detalhes do leitor</PageTitle>
+
+<PageContainer>
+    @if (carregando)
+    {
+        <p class="text-muted">Carregando...</p>
+    }
+    else if (leitor is null)
+    {
+        <PageHeader Titulo="Leitor não encontrado" />
+        <div class="alert alert-warning">O leitor solicitado não existe ou foi excluído.</div>
+        <a class="btn btn-outline-secondary" href="leitores">Voltar para leitores</a>
+    }
+    else
+    {
+        <PageHeader Titulo="@leitor.Nome" Descricao="@($"Cadastrado em {leitor.DataCadastro:dd/MM/yyyy}")">
+            <a class="btn btn-primary" href="leitores/editar/@leitor.Id">Editar</a>
+            <a class="btn btn-outline-secondary" href="leitores">Voltar</a>
+        </PageHeader>
+
+        <div class="card shadow-sm mb-4">
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-3">Nome</dt>
+                    <dd class="col-sm-9">@leitor.Nome</dd>
+
+                    <dt class="col-sm-3">CPF</dt>
+                    <dd class="col-sm-9">@leitor.CPF</dd>
+
+                    <dt class="col-sm-3">E-mail</dt>
+                    <dd class="col-sm-9">@(string.IsNullOrWhiteSpace(leitor.Email) ? "Não informado" : leitor.Email)</dd>
+
+                    <dt class="col-sm-3">Telefone</dt>
+                    <dd class="col-sm-9 mb-0">@(string.IsNullOrWhiteSpace(leitor.Telefone) ? "Não informado" : leitor.Telefone)</dd>
+                </dl>
+            </div>
+        </div>
+
+        <h2 class="h5 mb-3">Histórico de empréstimos</h2>
+
+        <DataTable Items="leitor.Emprestimos" Context="emprestimo" MensagemVazia="Este leitor ainda não fez empréstimos.">
+            <Cabecalho>
+                <th>Livro</th>
+                <th>Empréstimo</th>
+                <th>Devolução prevista</th>
+                <th class="text-center">Situação</th>
+            </Cabecalho>
+            <ChildContent>
+                <td>@emprestimo.Livro?.Titulo</td>
+                <td>@emprestimo.DataEmprestimo.ToString("dd/MM/yyyy")</td>
+                <td>@emprestimo.DataPrevistaDevolucao.ToString("dd/MM/yyyy")</td>
+                <td class="text-center">
+                    @if (emprestimo.Status == StatusEmprestimo.Devolvido)
+                    {
+                        <StatusBadge Texto="Devolvido" Cor="success" />
+                    }
+                    else if (emprestimo.EstaAtrasado)
+                    {
+                        <StatusBadge Texto="Atrasado" Cor="danger" />
+                    }
+                    else
+                    {
+                        <StatusBadge Texto="Em andamento" Cor="warning" />
+                    }
+                </td>
+            </ChildContent>
+        </DataTable>
+    }
+</PageContainer>
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private Leitor? leitor;
+    private bool carregando = true;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        carregando = true;
+
+        await using var db = await DbFactory.CreateDbContextAsync();
+
+        leitor = await db.Leitores
+            .AsNoTracking()
+            .Include(l => l.Emprestimos)
+                .ThenInclude(e => e.Livro)
+            .FirstOrDefaultAsync(l => l.Id == Id);
+
+        if (leitor is not null)
+        {
+            leitor.Emprestimos = leitor.Emprestimos.OrderByDescending(e => e.DataEmprestimo).ToList();
+        }
+
+        carregando = false;
+    }
+}
