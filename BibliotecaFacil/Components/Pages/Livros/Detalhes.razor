@@ -1,0 +1,99 @@
+@page "/livros/detalhes/{Id:int}"
+@inject IDbContextFactory<BibliotecaContext> DbFactory
+
+<PageTitle>Detalhes do livro</PageTitle>
+
+<PageContainer>
+    @if (carregando)
+    {
+        <p class="text-muted">Carregando...</p>
+    }
+    else if (livro is null)
+    {
+        <PageHeader Titulo="Livro não encontrado" />
+        <div class="alert alert-warning">O livro solicitado não existe ou foi excluído.</div>
+        <a class="btn btn-outline-secondary" href="livros">Voltar para livros</a>
+    }
+    else
+    {
+        <PageHeader Titulo="@livro.Titulo" Descricao="@($"{livro.Autor} · {livro.AnoPublicacao}")">
+            <a class="btn btn-primary" href="livros/editar/@livro.Id">Editar</a>
+            <a class="btn btn-outline-secondary" href="livros">Voltar</a>
+        </PageHeader>
+
+        <div class="row g-3">
+            <div class="col-lg-8">
+                <div class="card shadow-sm h-100">
+                    <div class="card-body">
+                        <dl class="row mb-0">
+                            <dt class="col-sm-4">Título</dt>
+                            <dd class="col-sm-8">@livro.Titulo</dd>
+
+                            <dt class="col-sm-4">Autor</dt>
+                            <dd class="col-sm-8">@livro.Autor</dd>
+
+                            <dt class="col-sm-4">ISBN</dt>
+                            <dd class="col-sm-8">@livro.ISBN</dd>
+
+                            <dt class="col-sm-4">Editora</dt>
+                            <dd class="col-sm-8">@(string.IsNullOrWhiteSpace(livro.Editora) ? "Não informada" : livro.Editora)</dd>
+
+                            <dt class="col-sm-4">Ano de publicação</dt>
+                            <dd class="col-sm-8">@livro.AnoPublicacao</dd>
+
+                            <dt class="col-sm-4">Situação</dt>
+                            <dd class="col-sm-8 mb-0">
+                                @if (livro.QuantidadeDisponivel > 0)
+                                {
+                                    <StatusBadge Texto="Disponível" Cor="success" />
+                                }
+                                else
+                                {
+                                    <StatusBadge Texto="Indisponível" Cor="secondary" />
+                                }
+                            </dd>
+                        </dl>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <div class="row g-3">
+                    <div class="col-6 col-lg-12">
+                        <InfoCard Titulo="Disponíveis" Valor="livro.QuantidadeDisponivel" Descricao="@($"de {livro.QuantidadeTotal} exemplares")" Cor="success" />
+                    </div>
+                    <div class="col-6 col-lg-12">
+                        <InfoCard Titulo="Empréstimos" Valor="totalEmprestimos" Descricao="@($"{emprestimosEmAndamento} em andamento")" Cor="primary" />
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</PageContainer>
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private Livro? livro;
+    private int totalEmprestimos;
+    private int emprestimosEmAndamento;
+    private bool carregando = true;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        carregando = true;
+
+        await using var db = await DbFactory.CreateDbContextAsync();
+
+        livro = await db.Livros.AsNoTracking().FirstOrDefaultAsync(l => l.Id == Id);
+
+        if (livro is not null)
+        {
+            totalEmprestimos = await db.Emprestimos.CountAsync(e => e.LivroId == Id);
+            emprestimosEmAndamento = await db.Emprestimos.CountAsync(e => e.LivroId == Id && e.Status == StatusEmprestimo.EmAndamento);
+        }
+
+        carregando = false;
+    }
+}

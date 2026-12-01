@@ -1,0 +1,9 @@
+<span class="badge rounded-pill text-bg-@Cor">@Texto</span>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Texto { get; set; } = string.Empty;
+
+    [Parameter]
+    public string Cor { get; set; } = "secondary";
+}

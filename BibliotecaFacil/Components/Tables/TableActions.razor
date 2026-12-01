@@ -1,0 +1,25 @@
+<div class="d-flex justify-content-end flex-wrap gap-1">
+    @if (OnVisualizar.HasDelegate)
+    {
+        <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="OnVisualizar">Visualizar</button>
+    }
+    @if (OnEditar.HasDelegate)
+    {
+        <button type="button" class="btn btn-sm btn-outline-primary" @onclick="OnEditar">Editar</button>
+    }
+    @if (OnExcluir.HasDelegate)
+    {
+        <button type="button" class="btn btn-sm btn-outline-danger" @onclick="OnExcluir">Excluir</button>
+    }
+</div>
+
+@code {
+    [Parameter]
+    public EventCallback OnVisualizar { get; set; }
+
+    [Parameter]
+    public EventCallback OnEditar { get; set; }
+
+    [Parameter]
+    public EventCallback OnExcluir { get; set; }
+}

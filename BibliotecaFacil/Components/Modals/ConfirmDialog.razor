@@ -1,0 +1,58 @@
+@if (Visivel)
+{
+    <div class="modal fade show d-block" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="confirm-dialog-titulo">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5" id="confirm-dialog-titulo">@Titulo</h2>
+                    <button type="button" class="btn-close" aria-label="Fechar" disabled="@Processando" @onclick="OnCancelar"></button>
+                </div>
+                <div class="modal-body">
+                    @ChildContent
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" disabled="@Processando" @onclick="OnCancelar">
+                        @TextoCancelar
+                    </button>
+                    <button type="button" class="btn btn-@CorConfirmar" disabled="@Processando" @onclick="OnConfirmar">
+                        @if (Processando)
+                        {
+                            <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+                        }
+                        @TextoConfirmar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="modal-backdrop fade show"></div>
+}
+
+@code {
+    [Parameter]
+    public bool Visivel { get; set; }
+
+    [Parameter]
+    public string Titulo { get; set; } = "Confirmar";
+
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    [Parameter]
+    public string TextoConfirmar { get; set; } = "Confirmar";
+
+    [Parameter]
+    public string TextoCancelar { get; set; } = "Cancelar";
+
+    [Parameter]
+    public string CorConfirmar { get; set; } = "danger";
+
+    [Parameter]
+    public bool Processando { get; set; }
+
+    [Parameter]
+    public EventCallback OnConfirmar { get; set; }
+
+    [Parameter]
+    public EventCallback OnCancelar { get; set; }
+}

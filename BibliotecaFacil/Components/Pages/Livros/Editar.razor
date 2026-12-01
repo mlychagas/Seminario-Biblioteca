@@ -1,0 +1,126 @@
+@page "/livros/editar/{Id:int}"
+@inject IDbContextFactory<BibliotecaContext> DbFactory
+@inject NavigationManager Navigation
+
+<PageTitle>Editar livro</PageTitle>
+
+<PageContainer>
+    @if (carregando)
+    {
+        <p class="text-muted">Carregando...</p>
+    }
+    else if (livro is null)
+    {
+        <PageHeader Titulo="Livro não encontrado" />
+        <div class="alert alert-warning">O livro solicitado não existe ou foi excluído.</div>
+        <a class="btn btn-outline-secondary" href="livros">Voltar para livros</a>
+    }
+    else
+    {
+        <PageHeader Titulo="Editar livro" Descricao="Altere os dados do livro selecionado." />
+
+        @if (!string.IsNullOrEmpty(mensagemErro))
+        {
+            <div class="alert alert-danger" role="alert">@mensagemErro</div>
+        }
+
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <EditForm Model="livro" OnValidSubmit="SalvarAsync">
+                    <DataAnnotationsValidator />
+                    <ValidationSummary class="text-danger" />
+
+                    <div class="row">
+                        <InputField CssClass="col-md-8" Id="titulo" Label="Título" @bind-Value="livro.Titulo" />
+                        <InputField CssClass="col-md-4" Id="isbn" Label="ISBN" Placeholder="Somente números" maxlength="13" @bind-Value="livro.ISBN" />
+                    </div>
+
+                    <div class="row">
+                        <InputField CssClass="col-md-6" Id="autor" Label="Autor" @bind-Value="livro.Autor" />
+                        <InputField CssClass="col-md-6" Id="editora" Label="Editora" @bind-Value="livro.Editora" />
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label" for="ano">Ano de publicação</label>
+                            <InputNumber id="ano" class="form-control" @bind-Value="livro.AnoPublicacao" />
+                            <ValidationMessage For="() => livro.AnoPublicacao" class="text-danger small" />
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label" for="quantidade">Quantidade de exemplares</label>
+                            <InputNumber id="quantidade" class="form-control" @bind-Value="livro.QuantidadeTotal" />
+                            <ValidationMessage For="() => livro.QuantidadeTotal" class="text-danger small" />
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label" for="emprestados">Exemplares emprestados</label>
+                            <input id="emprestados" class="form-control" value="@emprestimosEmAndamento" readonly />
+                        </div>
+                    </div>
+
+                    <FormButtons Salvando="salvando" OnCancelar="Cancelar" />
+                </EditForm>
+            </div>
+        </div>
+    }
+</PageContainer>
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private Livro? livro;
+    private int emprestimosEmAndamento;
+    private bool carregando = true;
+    private bool salvando;
+    private string? mensagemErro;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        carregando = true;
+
+        await using var db = await DbFactory.CreateDbContextAsync();
+
+        livro = await db.Livros.AsNoTracking().FirstOrDefaultAsync(l => l.Id == Id);
+        emprestimosEmAndamento = await db.Emprestimos.CountAsync(e => e.LivroId == Id && e.Status == StatusEmprestimo.EmAndamento);
+
+        carregando = false;
+    }
+
+    private async Task SalvarAsync()
+    {
+        if (livro is null)
+        {
+            return;
+        }
+
+        salvando = true;
+        mensagemErro = null;
+
+        await using var db = await DbFactory.CreateDbContextAsync();
+
+        if (await db.Livros.AnyAsync(l => l.ISBN == livro.ISBN && l.Id != livro.Id))
+        {
+            mensagemErro = "Já existe outro livro cadastrado com este ISBN.";
+            salvando = false;
+            return;
+        }
+
+        emprestimosEmAndamento = await db.Emprestimos.CountAsync(e => e.LivroId == livro.Id && e.Status == StatusEmprestimo.EmAndamento);
+
+        if (livro.QuantidadeTotal < emprestimosEmAndamento)
+        {
+            mensagemErro = $"A quantidade de exemplares não pode ser menor que {emprestimosEmAndamento}, pois há empréstimos em andamento.";
+            salvando = false;
+            return;
+        }
+
+        livro.QuantidadeDisponivel = livro.QuantidadeTotal - emprestimosEmAndamento;
+
+        db.Livros.Update(livro);
+        await db.SaveChangesAsync();
+
+        Navigation.NavigateTo($"/livros/detalhes/{livro.Id}");
+    }
+
+    private void Cancelar() => Navigation.NavigateTo("/livros");
+}

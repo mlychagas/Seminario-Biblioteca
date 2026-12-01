@@ -8,7 +8,9 @@ var connectionString = builder.Configuration.GetConnectionString("BibliotecaConn
     ?? throw new InvalidOperationException("A string de conexão 'BibliotecaConnection' não foi encontrada.");
 
 builder.Services.AddDbContextFactory<BibliotecaContext>(options =>
-    options.UseMySql(connectionString, new MySqlServerVersion(new Version(8, 0, 0))));
+    options.UseMySql(connectionString, new MySqlServerVersion(new Version(8, 0, 0)))
+        .UseSeeding((context, _) => DadosIniciais.Popular(context))
+        .UseAsyncSeeding((context, _, cancellationToken) => DadosIniciais.PopularAsync(context, cancellationToken)));
 
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();

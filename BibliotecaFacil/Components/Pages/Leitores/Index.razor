@@ -8,42 +8,22 @@
         <a class="btn btn-primary" href="leitores/cadastrar">Cadastrar leitor</a>
     </PageHeader>
 
-    @if (leitores is null)
-    {
-        <p class="text-muted">Carregando...</p>
-    }
-    else if (leitores.Count == 0)
-    {
-        <div class="alert alert-info">Nenhum leitor cadastrado.</div>
-    }
-    else
-    {
-        <div class="table-responsive">
-            <table class="table table-striped table-hover align-middle">
-                <thead class="table-light">
-                    <tr>
-                        <th>Nome</th>
-                        <th>CPF</th>
-                        <th>E-mail</th>
-                        <th>Telefone</th>
-                        <th>Cadastro</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var leitor in leitores)
-                    {
-                        <tr>
-                            <td>@leitor.Nome</td>
-                            <td>@leitor.CPF</td>
-                            <td>@leitor.Email</td>
-                            <td>@leitor.Telefone</td>
-                            <td>@leitor.DataCadastro.ToString("dd/MM/yyyy")</td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
-    }
+    <DataTable Items="leitores" Context="leitor" MensagemVazia="Nenhum leitor cadastrado.">
+        <Cabecalho>
+            <th>Nome</th>
+            <th>CPF</th>
+            <th>E-mail</th>
+            <th>Telefone</th>
+            <th>Cadastro</th>
+        </Cabecalho>
+        <ChildContent>
+            <td>@leitor.Nome</td>
+            <td>@leitor.CPF</td>
+            <td>@leitor.Email</td>
+            <td>@leitor.Telefone</td>
+            <td>@leitor.DataCadastro.ToString("dd/MM/yyyy")</td>
+        </ChildContent>
+    </DataTable>
 </PageContainer>
 
 @code {
