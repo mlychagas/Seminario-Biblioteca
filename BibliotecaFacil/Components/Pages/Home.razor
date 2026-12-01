@@ -21,6 +21,39 @@
             <InfoCard Titulo="Atrasados" Valor="emprestimosAtrasados" Descricao="Devolução vencida" Cor="danger" />
         </div>
     </div>
+
+    <div class="d-flex justify-content-between align-items-center mt-4 mb-3">
+        <h2 class="h5 mb-0">Empréstimos recentes</h2>
+        <a class="btn btn-sm btn-outline-primary" href="emprestimos">Ver todos</a>
+    </div>
+
+    <DataTable Items="emprestimosRecentes" Context="emprestimo" MensagemVazia="Nenhum empréstimo registrado.">
+        <Cabecalho>
+            <th>Livro</th>
+            <th>Leitor</th>
+            <th>Devolução prevista</th>
+            <th class="text-center">Situação</th>
+        </Cabecalho>
+        <ChildContent>
+            <td>@emprestimo.Livro?.Titulo</td>
+            <td>@emprestimo.Leitor?.Nome</td>
+            <td>@emprestimo.DataPrevistaDevolucao.ToString("dd/MM/yyyy")</td>
+            <td class="text-center">
+                @if (emprestimo.Status == StatusEmprestimo.Devolvido)
+                {
+                    <StatusBadge Texto="Devolvido" Cor="success" />
+                }
+                else if (emprestimo.EstaAtrasado)
+                {
+                    <StatusBadge Texto="Atrasado" Cor="danger" />
+                }
+                else
+                {
+                    <StatusBadge Texto="Em andamento" Cor="warning" />
+                }
+            </td>
+        </ChildContent>
+    </DataTable>
 </PageContainer>
 
 @code {
@@ -28,6 +61,7 @@
     private int totalLeitores;
     private int emprestimosEmAndamento;
     private int emprestimosAtrasados;
+    private List<Emprestimo>? emprestimosRecentes;
 
     protected override async Task OnInitializedAsync()
     {
@@ -39,5 +73,13 @@
         totalLeitores = await db.Leitores.CountAsync();
         emprestimosEmAndamento = await db.Emprestimos.CountAsync(e => e.Status == StatusEmprestimo.EmAndamento);
         emprestimosAtrasados = await db.Emprestimos.CountAsync(e => e.Status == StatusEmprestimo.EmAndamento && e.DataPrevistaDevolucao < hoje);
+
+        emprestimosRecentes = await db.Emprestimos
+            .AsNoTracking()
+            .Include(e => e.Livro)
+            .Include(e => e.Leitor)
+            .OrderByDescending(e => e.DataEmprestimo)
+            .Take(5)
+            .ToListAsync();
     }
 }
