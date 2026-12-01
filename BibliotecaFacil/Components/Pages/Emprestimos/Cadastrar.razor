@@ -1,0 +1,126 @@
+@page "/emprestimos/cadastrar"
+@inject IDbContextFactory<BibliotecaContext> DbFactory
+@inject NavigationManager Navigation
+
+<PageTitle>Novo empréstimo</PageTitle>
+
+<PageContainer>
+    <PageHeader Titulo="Novo empréstimo" Descricao="Selecione o livro, o leitor e o prazo de devolução." />
+
+    @if (!string.IsNullOrEmpty(mensagemErro))
+    {
+        <div class="alert alert-danger" role="alert">@mensagemErro</div>
+    }
+
+    @if (livros is null || leitores is null)
+    {
+        <p class="text-muted">Carregando...</p>
+    }
+    else
+    {
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <EditForm Model="Emprestimo" OnValidSubmit="SalvarAsync">
+                    <DataAnnotationsValidator />
+                    <ValidationSummary class="text-danger" />
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label" for="livro">Livro</label>
+                            <InputSelect id="livro" class="form-select" @bind-Value="Emprestimo.LivroId">
+                                <option value="0">Selecione um livro</option>
+                                @foreach (var livro in livros)
+                                {
+                                    <option value="@livro.Id">@livro.Titulo (@livro.QuantidadeDisponivel disponíveis)</option>
+                                }
+                            </InputSelect>
+                            <ValidationMessage For="() => Emprestimo.LivroId" class="text-danger small" />
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label" for="leitor">Leitor</label>
+                            <InputSelect id="leitor" class="form-select" @bind-Value="Emprestimo.LeitorId">
+                                <option value="0">Selecione um leitor</option>
+                                @foreach (var leitor in leitores)
+                                {
+                                    <option value="@leitor.Id">@leitor.Nome</option>
+                                }
+                            </InputSelect>
+                            <ValidationMessage For="() => Emprestimo.LeitorId" class="text-danger small" />
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label" for="data-emprestimo">Data do empréstimo</label>
+                            <InputDate id="data-emprestimo" class="form-control" @bind-Value="Emprestimo.DataEmprestimo" />
+                            <ValidationMessage For="() => Emprestimo.DataEmprestimo" class="text-danger small" />
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label" for="data-prevista">Data prevista de devolução</label>
+                            <InputDate id="data-prevista" class="form-control" @bind-Value="Emprestimo.DataPrevistaDevolucao" />
+                            <ValidationMessage For="() => Emprestimo.DataPrevistaDevolucao" class="text-danger small" />
+                        </div>
+                    </div>
+
+                    <FormButtons TextoSalvar="Registrar empréstimo" Salvando="salvando" OnCancelar="Cancelar" />
+                </EditForm>
+            </div>
+        </div>
+    }
+</PageContainer>
+
+@code {
+    private Emprestimo Emprestimo { get; set; } = new();
+
+    private List<Livro>? livros;
+    private List<Leitor>? leitores;
+    private bool salvando;
+    private string? mensagemErro;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await using var db = await DbFactory.CreateDbContextAsync();
+
+        // Somente livros com exemplares disponíveis aparecem na lista
+        livros = await db.Livros.AsNoTracking()
+            .Where(l => l.QuantidadeDisponivel > 0)
+            .OrderBy(l => l.Titulo)
+            .ToListAsync();
+
+        leitores = await db.Leitores.AsNoTracking()
+            .OrderBy(l => l.Nome)
+            .ToListAsync();
+    }
+
+    private async Task SalvarAsync()
+    {
+        salvando = true;
+        mensagemErro = null;
+
+        await using var db = await DbFactory.CreateDbContextAsync();
+
+        var livro = await db.Livros.FirstOrDefaultAsync(l => l.Id == Emprestimo.LivroId);
+
+        if (livro is null || livro.QuantidadeDisponivel <= 0)
+        {
+            mensagemErro = "Este livro não possui exemplares disponíveis.";
+            salvando = false;
+            return;
+        }
+
+        // Regra de negócio: o empréstimo diminui a quantidade disponível
+        livro.QuantidadeDisponivel--;
+
+        Emprestimo.Status = StatusEmprestimo.EmAndamento;
+        Emprestimo.DataDevolucao = null;
+
+        db.Emprestimos.Add(Emprestimo);
+        await db.SaveChangesAsync();
+
+        Navigation.NavigateTo("/emprestimos");
+    }
+
+    private void Cancelar() => Navigation.NavigateTo("/emprestimos");
+}
