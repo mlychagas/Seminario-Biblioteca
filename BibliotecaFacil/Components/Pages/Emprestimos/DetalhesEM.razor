@@ -1,0 +1,144 @@
+@page "/emprestimos/detalhes/{Id:int}"
+@inject IDbContextFactory<BibliotecaContext> DbFactory
+
+<PageTitle>Detalhes do empréstimo</PageTitle>
+
+<PageContainer>
+    @if (carregando)
+    {
+        <p class="text-muted">Carregando...</p>
+    }
+    else if (emprestimo is null)
+    {
+        <PageHeader Titulo="Empréstimo não encontrado" />
+        <div class="alert alert-warning">O empréstimo solicitado não existe.</div>
+        <a class="btn btn-outline-secondary" href="emprestimos">Voltar para empréstimos</a>
+    }
+    else
+    {
+        <PageHeader Titulo="Detalhes do empréstimo" Descricao="@($"{emprestimo.Livro?.Titulo} · {emprestimo.Leitor?.Nome}")">
+            @if (emprestimo.Status == StatusEmprestimo.EmAndamento)
+            {
+                <button type="button" class="btn btn-success" @onclick="() => confirmandoDevolucao = true">Registrar devolução</button>
+            }
+            <a class="btn btn-outline-secondary" href="emprestimos">Voltar</a>
+        </PageHeader>
+
+        @if (!string.IsNullOrEmpty(mensagemSucesso))
+        {
+            <div class="alert alert-success" role="status">@mensagemSucesso</div>
+        }
+
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">Livro</dt>
+                    <dd class="col-sm-8">
+                        <a href="livros/detalhes/@emprestimo.LivroId">@emprestimo.Livro?.Titulo</a>
+                    </dd>
+
+                    <dt class="col-sm-4">Leitor</dt>
+                    <dd class="col-sm-8">
+                        <a href="leitores/detalhes/@emprestimo.LeitorId">@emprestimo.Leitor?.Nome</a>
+                    </dd>
+
+                    <dt class="col-sm-4">Data do empréstimo</dt>
+                    <dd class="col-sm-8">@emprestimo.DataEmprestimo.ToString("dd/MM/yyyy")</dd>
+
+                    <dt class="col-sm-4">Devolução prevista</dt>
+                    <dd class="col-sm-8">@emprestimo.DataPrevistaDevolucao.ToString("dd/MM/yyyy")</dd>
+
+                    <dt class="col-sm-4">Data de devolução</dt>
+                    <dd class="col-sm-8">@(emprestimo.DataDevolucao?.ToString("dd/MM/yyyy") ?? "Ainda não devolvido")</dd>
+
+                    <dt class="col-sm-4">Situação</dt>
+                    <dd class="col-sm-8 mb-0">
+                        @if (emprestimo.Status == StatusEmprestimo.Devolvido)
+                        {
+                            <StatusBadge Texto="Devolvido" Cor="success" />
+                        }
+                        else if (emprestimo.EstaAtrasado)
+                        {
+                            <StatusBadge Texto="Atrasado" Cor="danger" />
+                        }
+                        else
+                        {
+                            <StatusBadge Texto="Em andamento" Cor="warning" />
+                        }
+                    </dd>
+                </dl>
+            </div>
+        </div>
+
+        <ConfirmDialog Visivel="confirmandoDevolucao"
+                       Titulo="Registrar devolução"
+                       TextoConfirmar="Confirmar devolução"
+                       CorConfirmar="success"
+                       Processando="processando"
+                       OnConfirmar="RegistrarDevolucaoAsync"
+                       OnCancelar="() => confirmandoDevolucao = false">
+            <p class="mb-0">Confirma a devolução de <strong>@emprestimo.Livro?.Titulo</strong> por <strong>@emprestimo.Leitor?.Nome</strong>?</p>
+        </ConfirmDialog>
+    }
+</PageContainer>
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private Emprestimo? emprestimo;
+    private bool carregando = true;
+    private bool confirmandoDevolucao;
+    private bool processando;
+    private string? mensagemSucesso;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        carregando = true;
+        await CarregarAsync();
+        carregando = false;
+    }
+
+    private async Task CarregarAsync()
+    {
+        await using var db = await DbFactory.CreateDbContextAsync();
+
+        emprestimo = await db.Emprestimos
+            .AsNoTracking()
+            .Include(e => e.Livro)
+            .Include(e => e.Leitor)
+            .FirstOrDefaultAsync(e => e.Id == Id);
+    }
+
+    private async Task RegistrarDevolucaoAsync()
+    {
+        processando = true;
+
+        await using var db = await DbFactory.CreateDbContextAsync();
+
+        var registro = await db.Emprestimos
+            .Include(e => e.Livro)
+            .FirstOrDefaultAsync(e => e.Id == Id);
+
+        if (registro is not null && registro.Status == StatusEmprestimo.EmAndamento)
+        {
+            // Regra de negócio: a devolução atualiza o status e a data
+            registro.Status = StatusEmprestimo.Devolvido;
+            registro.DataDevolucao = DateTime.Today;
+
+            // e devolve o exemplar ao estoque
+            if (registro.Livro is not null && registro.Livro.QuantidadeDisponivel < registro.Livro.QuantidadeTotal)
+            {
+                registro.Livro.QuantidadeDisponivel++;
+            }
+
+            await db.SaveChangesAsync();
+            mensagemSucesso = "Devolução registrada com sucesso.";
+        }
+
+        await CarregarAsync();
+
+        confirmandoDevolucao = false;
+        processando = false;
+    }
+}
