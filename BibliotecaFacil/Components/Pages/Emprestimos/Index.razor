@@ -1,0 +1,63 @@
+@page "/emprestimos"
+@inject IDbContextFactory<BibliotecaContext> DbFactory
+@inject NavigationManager Navigation
+
+<PageTitle>Empréstimos</PageTitle>
+
+<PageContainer>
+    <PageHeader Titulo="Empréstimos" Descricao="Retiradas e devoluções de livros.">
+        <a class="btn btn-primary" href="emprestimos/cadastrar">Novo empréstimo</a>
+    </PageHeader>
+
+    <DataTable Items="emprestimos" Context="emprestimo" MensagemVazia="Nenhum empréstimo registrado.">
+        <Cabecalho>
+            <th>Livro</th>
+            <th>Leitor</th>
+            <th>Empréstimo</th>
+            <th>Devolução prevista</th>
+            <th class="text-center">Situação</th>
+            <th class="text-end">Ações</th>
+        </Cabecalho>
+        <ChildContent>
+            <td>@emprestimo.Livro?.Titulo</td>
+            <td>@emprestimo.Leitor?.Nome</td>
+            <td>@emprestimo.DataEmprestimo.ToString("dd/MM/yyyy")</td>
+            <td>@emprestimo.DataPrevistaDevolucao.ToString("dd/MM/yyyy")</td>
+            <td class="text-center">
+                @if (emprestimo.Status == StatusEmprestimo.Devolvido)
+                {
+                    <StatusBadge Texto="Devolvido" Cor="success" />
+                }
+                else if (emprestimo.EstaAtrasado)
+                {
+                    <StatusBadge Texto="Atrasado" Cor="danger" />
+                }
+                else
+                {
+                    <StatusBadge Texto="Em andamento" Cor="warning" />
+                }
+            </td>
+            <td>
+                <TableActions OnVisualizar="() => Visualizar(emprestimo)" />
+            </td>
+        </ChildContent>
+    </DataTable>
+</PageContainer>
+
+@code {
+    private List<Emprestimo>? emprestimos;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await using var db = await DbFactory.CreateDbContextAsync();
+
+        emprestimos = await db.Emprestimos
+            .AsNoTracking()
+            .Include(e => e.Livro)
+            .Include(e => e.Leitor)
+            .OrderByDescending(e => e.DataEmprestimo)
+            .ToListAsync();
+    }
+
+    private void Visualizar(Emprestimo emprestimo) => Navigation.NavigateTo($"/emprestimos/detalhes/{emprestimo.Id}");
+}
