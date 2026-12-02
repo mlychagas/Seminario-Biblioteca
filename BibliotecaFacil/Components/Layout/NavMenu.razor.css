@@ -77,8 +77,10 @@
     }
 
 .nav-item ::deep a.active {
-    background-color: rgba(255,255,255,0.37);
-    color: white;
+    background-color: rgba(255,255,255,0.12);
+    color: #fff;
+    box-shadow: inset 4px 0 0 #c8963e;
+    font-weight: 600;
 }
 
 .nav-item ::deep .nav-link:hover {
